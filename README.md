@@ -7,7 +7,7 @@ Jump out of the plane, drag left and right to grab coins while you fall, and pic
 ## How to play
 
 1. Watch the jump meter and tap to jump when the plane is over the green zone. A perfect exit drops you into the middle of the action and earns a bonus.
-2. Drag left and right to grab coins. Gold coins are worth 2 while you're free falling. They turn silver (worth 1) once your chute opens. Gems are worth 5.
+2. Drag left and right to grab coins. Gold coins are worth 10 points while you're free falling. They turn silver (worth 5) once your chute opens. Gems are worth 25. The number at the top is your running score.
 3. Grab the red ripcord handle fluttering above your diver and yank it. Pull in the altimeter's yellow zone for a daring bonus, but not in the red.
 4. Steer onto the target. The red arrow points to the landing site and the gold arrow points to the nearest coin.
 5. Dodge planes, blimps, helicopters, hot air balloons, geese, flying chickens, UFOs and the odd rocket. If you hit one you bounce off it. Near the ground, watch out for buildings and power lines.

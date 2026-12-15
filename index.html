@@ -13,6 +13,7 @@ body{font:16px/1.4 Nunito,system-ui,sans-serif;color:#fff}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:12px 16px;pointer-events:none;font:24px 'Lilita One',system-ui,sans-serif;text-shadow:0 2px 0 rgba(0,0,0,.35)}
 #hud .cn{display:inline-block;width:20px;height:20px;border-radius:50%;background:#f5c518;border:3px solid #b8860b;vertical-align:-2px;margin-right:6px}
+#hud .sl{font-size:15px;opacity:.85;margin-right:2px}
 #hud small{font-size:15px;opacity:.9}
 #pull{position:fixed;right:18px;bottom:34px;width:104px;height:104px;border-radius:50%;border:5px solid #fff;background:radial-gradient(circle at 40% 35%,#ff7a4d,#e8361a);color:#fff;font:24px/1 'Lilita One',system-ui,sans-serif;letter-spacing:.5px;box-shadow:0 7px 0 #9e200b,0 10px 24px rgba(0,0,0,.35);touch-action:manipulation;cursor:pointer}
 #pull:active{transform:translateY(5px);box-shadow:0 2px 0 #9e200b}
@@ -79,7 +80,7 @@ ol li{margin:6px 0}
   <div class="tscreen">
     <h1 class="logo">Parachute<br>Recruit</h1>
     <p class="tag">Your first jump. Good luck, recruit.</p>
-    <button id="ver" class="ver" title="Tap to load the latest version">v1.0004 &middot; tap to update</button>
+    <button id="ver" class="ver" title="Tap to load the latest version">v1.0005 &middot; tap to update</button>
     <label class="namebox" for="pname">Recruit name<input id="pname" maxlength="14" autocomplete="nickname" placeholder="Type your name" enterkeyhint="go"></label>
     <button class="big" id="go">Board the plane</button>
     <div class="twobtn"><button class="ghost" id="howbtn" aria-expanded="false">How to play</button><button class="ghost" id="hsbtn" aria-expanded="false">High scores</button></div>
@@ -87,7 +88,7 @@ ol li{margin:6px 0}
     <div id="how" class="card how hide">
     <ol>
       <li>Watch the jump meter and tap to jump when the plane is over the green zone. A perfect exit drops you into the middle of the action and earns a bonus.</li>
-      <li>Drag left and right to grab coins as you fall. Gold coins are worth 2, but they turn silver (worth 1) once your chute opens.</li>
+      <li>Drag left and right to grab coins as you fall. Gold coins are worth 10 points, but they turn silver (worth 5) once your chute opens. Gems are worth 25. The number at the top is your running score.</li>
       <li>Grab the red ripcord handle fluttering above your diver and yank it. Watch the altimeter on the right. Too late and you crash. Too early and the wind takes you. Pull in the yellow zone for a daring bonus.</li>
       <li>Steer onto the target to land. The red arrow by your diver points to the landing site, the gold one to the nearest coin.</li>
       <li>Dodge planes, blimps, helicopters, hot air balloons, geese, flying chickens, UFOs and the odd rocket. Hit one and you bounce off it. Near the ground, stay clear of buildings and power lines.</li>
@@ -310,7 +311,7 @@ function jump(){
   st='fall';sfx.jump();engineStop(3.5);music('fall');
   p.x=clamp(plane.x-10,10,WORLD-10);p.tx=p.x;p.alt=plane.alt-8;p.vy=8;p.vx=0;
   {const d=Math.abs(plane.x-10-WORLD/2);p.exitB=d<55?150:d<110?60:0;
-   if(p.exitB)addFx({x:p.x,alt:p.alt+20,txt:(p.exitB>100?'PERFECT EXIT! +':'Good exit +')+p.exitB,vy:15,life:1.8,max:1.8,col:p.exitB>100?'#7dffb3':'#ffd23f'})}
+   updCoins();if(p.exitB)addFx({x:p.x,alt:p.alt+20,txt:(p.exitB>100?'PERFECT EXIT! +':'Good exit +')+p.exitB,vy:15,life:1.8,max:1.8,col:p.exitB>100?'#7dffb3':'#ffd23f'})}
   setHint('Drag to steer. Yank the red handle\nto open your chute!',3.6);say(pick(Q.jump),2.4);
 }
 function pull(){
@@ -331,7 +332,7 @@ const BCOL=[['#ffd23f','#ff5a1f'],['#ff3b6b','#ffd23f'],['#4fd1ff','#ffd23f'],['
 function comic(x,alt,txt,big=1,col){const c=col||BCOL[Math.random()*BCOL.length|0];addFx({x,alt,burst:1,txt,big,c1:c[0],c2:c[1],rot:rnd(-.35,.35),seed:Math.random()*6,life:big>1.2?1.1:.85,max:big>1.2?1.1:.85});shake=Math.max(shake,.12*big)}
 let shake=0;
 function bub(b,txt,oy){addFx({x:b.x,alt:b.alt,fo:b,oy:oy||(b.h/2+12),txt,bub:1,life:2,max:2})}
-function score(b,n){p.shotPts+=n;addFx({x:b.x,alt:b.alt-8,txt:'+'+n+' pts',vy:18,life:1.1,max:1.1,col:'#7dffb3'})}
+function score(b,n){p.shotPts+=n;updCoins();addFx({x:b.x,alt:b.alt-8,txt:'+'+n+' pts',vy:18,life:1.1,max:1.1,col:'#7dffb3'})}
 function hitWith(b,sh){
   const side=sh.vx>=0?1:-1;
   switch(b.kind){
@@ -365,7 +366,7 @@ function hitWith(b,sh){
       sfx.tink();addFx({x:sh.x,alt:sh.alt,txt:'tink',vy:15,life:.6,max:.6,col:'#e8eef5'});return true;
   }
 }
-function updCoins(){$('coins').innerHTML='<i class="cn"></i>'+p.coins}
+function updCoins(v){$('coins').innerHTML='<small class="sl">Score</small> '+(v!=null?v:p.coins+p.shotPts+(p.exitB||0)).toLocaleString()}
 
 // ---------- input ----------
 let drag=null;const keys={};
@@ -413,7 +414,7 @@ $('go').addEventListener('click',()=>{unlock();const n=$('pname').value.trim();
   $('pname').parentNode.classList.remove('bad');pname=n;try{localStorage.setItem('pr-name',n)}catch(e){}$('pname').blur();startPlane()});
 $('tomenu').addEventListener('click',()=>{unlock();engineStop(0);reset();shots=[];poops=[];st='menu';camK=.4;hintT=0;$('hint').style.opacity=0;
   $('end').classList.add('hide');$('hud').classList.add('hide');$('menu').classList.remove('hide');$('hsbox').classList.add('hide');$('hsbtn').textContent='High scores';$('how').classList.add('hide');$('howbtn').textContent='How to play';
-  $('ver').textContent='v1.0004 \u00B7 tap to update';music('theme')});
+  $('ver').textContent='v1.0005 \u00B7 tap to update';music('theme')});
 $('again').addEventListener('click',()=>{unlock();startPlane()});
 
 // ---------- update ----------
@@ -452,8 +453,8 @@ function update(dt){
       if(c.length&&Math.random()<.75){const b=pick(c);poops.push({x:b.x,alt:b.alt-4,va:-(p.chute?40:150)});sfx.plop()}}
     for(const q of poops){q.va-=80*dt;q.alt+=q.va*dt;
       if(!q.done&&Math.abs(q.x-p.x)<7&&Math.abs(q.alt-(p.alt+6))<9){q.done=1;p.splat=2.6;sfx.splat();
-        const lost=Math.min(1,p.coins);p.coins-=lost;updCoins();say(pick(['EWWW!','Right in the goggles!','Was that... oh no.','Birds: 1, me: 0.']),2);
-        comic(p.x,p.alt+14,'SPLAT!',1,['#e8f5c8','#7a8f3a']);if(lost)addFx({x:p.x,alt:p.alt-14,txt:'-1',vy:20,life:1,max:1,col:'#ff8a7a'})}}
+        const lost=Math.min(5,p.coins);p.coins-=lost;updCoins();say(pick(['EWWW!','Right in the goggles!','Was that... oh no.','Birds: 1, me: 0.']),2);
+        comic(p.x,p.alt+14,'SPLAT!',1,['#e8f5c8','#7a8f3a']);if(lost)addFx({x:p.x,alt:p.alt-14,txt:'-'+lost,vy:20,life:1,max:1,col:'#ff8a7a'})}}
     poops=poops.filter(q=>!q.done&&q.alt>p.alt-300&&q.alt>0);
   }
   if(p&&p.splat>0)p.splat-=dt;
@@ -493,7 +494,7 @@ function update(dt){
     for(const c of coins){
       if(c.got)continue;
       if(Math.abs(c.x-p.x)<13&&Math.abs(c.alt-p.alt)<14){
-        c.got=1;const v=c.gem?5:p.chute?1:2;p.coins+=v;updCoins();if(++p.streak>=10){p.streak=0;if(p.sayT<=0)say(pick(Q.coins),1.6)}
+        c.got=1;const v=c.gem?25:p.chute?5:10;p.coins+=v;updCoins();if(++p.streak>=10){p.streak=0;if(p.sayT<=0)say(pick(Q.coins),1.6)}
         c.gem?sfx.gem():p.chute?sfx.silver():sfx.coin();
         addFx({x:c.x,alt:c.alt,txt:'+'+v,vy:30,life:.8,max:.8,col:c.gem?'#7ff3ff':p.chute?'#e8eef5':'#ffe14d'});
       }
@@ -505,8 +506,8 @@ function update(dt){
         const snd={blimp:'boing',balloon:'boing',chicken:'bawk',goose:'honk',rocket:'boom',ufo:'zap'}[b.kind]||'bird';sfx[snd]();
         try{navigator.vibrate&&navigator.vibrate(b.kind=='rocket'?[60,30,90]:60)}catch(e){}
         say(pick(Q.hit[b.kind]||Q.hit.bird),2.2);
-        const lost=Math.min(b.lose,p.coins);p.coins-=lost;updCoins();
-        for(let i=0;i<lost;i++)addFx({x:p.x,alt:p.alt,coin:1,vx:rnd(-50,50),vy:rnd(20,60),g:120,life:1.2,max:1.2});
+        const lost=Math.min(b.lose*5,p.coins);p.coins-=lost;updCoins();
+        for(let i=0;i<lost/5;i++)addFx({x:p.x,alt:p.alt,coin:1,vx:rnd(-50,50),vy:rnd(20,60),g:120,life:1.2,max:1.2});
         if(b.kind=='rocket'){const ex=(b.x+p.x)/2,ea=(b.alt+p.alt)/2;b.gone=1;b.dead=1;for(let i=0;i<28;i++)addFx({x:ex,alt:ea,dust:1,fire:1,vx:rnd(-90,90),vy:rnd(-70,90),g:20,life:rnd(.5,1),max:1});comic(ex,ea,'KA-BOOM!',1.7,['#ffd23f','#ff3b30']);shake=.5}
         const word=pick({blimp:['BOING!','SPROING!'],balloon:['BOING!','FWUMP!'],chicken:['BAWK!','POW!'],goose:['HONK!','WHAP!'],rocket:['KA-BOOM!'],ufo:['ZAP!','ZORT!'],heli:['WHAM!','CHOP!'],plane:['BAM!','WHAM!'],bird:['POW!','BAP!']}[b.kind]||['POW!']);
         if(b.kind!='rocket')comic((b.x+p.x)/2,(b.alt+p.alt)/2+6,word,1.2);
@@ -542,13 +543,14 @@ function land(reason){
     r.lp=lp;r.ll=ll;
     r.pb=p.pullAlt<500?Math.round((500-p.pullAlt)*1.2):0;
     r.tb=Math.max(0,Math.round((60-p.time)*15));
-    r.sp=p.shotPts;r.eb=p.exitB||0;r.total=p.coins*10+lp+r.pb+r.tb+r.sp+r.eb;
+    r.sp=p.shotPts;r.eb=p.exitB||0;r.total=p.coins+lp+r.pb+r.tb+r.sp+r.eb;
     for(let i=0;i<10;i++)addFx({x:p.x,alt:1,dust:1,vx:rnd(-30,30),vy:rnd(5,25),g:60,life:.8,max:.8});
   }
   for(const c of cows)if(Math.abs(c.x-p.x)<60)addFx({x:c.x,alt:22,txt:'Moo?',vy:8,life:1.6,max:1.6,col:'#fff'});
   if(!r.crash)say(r.lp>=300?pick(['Nailed it!','Ten out of ten. Would plummet again.']):r.lp?'Close enough!':'I meant to land here.',3);else p.sayT=0;
   r.rank=r.crash?(reason&&reason.includes('power')?'Human Kite':reason?'Surprise Rooftop Guest':'Human Pancake'):
     r.total<300?'Recruit with Potential (Allegedly)':r.total<700?'Sky Intern':r.total<1100?'Cloud Cadet':r.total<1500?'Gravity Wrangler':'Captain Free Fall';
+  updCoins(r.total);
   result=r;endTimer=1.6;
 }
 
@@ -558,7 +560,7 @@ function showEnd(){
   $('etitle').textContent=r.crash?'Splat!':r.ll=='Bullseye!'?'Bullseye!':r.lp?'Nice landing!':'Landed... somewhere';
   $('esub').textContent=r.crash?(r.reason||pick(['You hugged the ground. It did not hug back.','Gravity 1, you 0.','You pulled too late (or not at all). The ground won.'])):nb?'New best score!':(r.hard?'Bit of a hard landing.':'Feet on the ground, recruit.');
   const row=(a,b)=>'<div><span>'+a+'</span><b>'+b+'</b></div>';
-  let h=row('Coin value','● '+r.coins+(r.crash?' (lost)':' × 10 = '+r.coins*10));
+  let h=row('Coins',r.crash?r.coins+' (lost)':'+'+r.coins);
   h+=row('Chute opened at',r.pullAlt==null?'never':ft(r.pullAlt).toLocaleString()+' ft'+(r.crash?'':' → +'+r.pb));
   if(!r.crash&&r.eb)h+=row('Jump timing','+'+r.eb);
   if(!r.crash&&r.sp)h+=row('Slingshot hits','+'+r.sp);
