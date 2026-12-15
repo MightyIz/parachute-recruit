@@ -49,14 +49,14 @@ ol li{margin:6px 0}
 <div id="menu" class="panel">
   <div class="card">
     <h1>Parachute Recruit</h1>
-    <p>Your first jump. No altimeter. Good luck, recruit.</p>
+    <p>Your first jump. Good luck, recruit.</p>
     <ol>
       <li>Tap to jump out of the plane.</li>
       <li>Drag left and right to grab coins as you fall. Gold coins are worth 2, but they turn silver (worth 1) once your chute opens.</li>
-      <li>Grab the red ripcord handle dangling off your diver and yank it when your gut says so. Too late and you crash. Too early and the wind takes you.</li>
+      <li>Grab the red ripcord handle fluttering above your diver and yank it. Watch the altimeter on the right. Too late and you crash. Too early and the wind takes you. Pull in the yellow zone for a daring bonus.</li>
       <li>Steer onto the target to land. The red arrow by your diver points to the landing site, the gold one to the nearest coin.</li>
       <li>Dodge planes, blimps, helicopters, hot air balloons, geese, flying chickens, UFOs and the odd rocket. Hit one and you bounce off it. Near the ground, stay clear of buildings and power lines.</li>
-      <li>Once your chute is open, tap anything in the sky to fire your slingshot at it. Knock out birds, nudge rockets off course and pop hot air balloons.</li>
+      <li>Once your chute is open, tap anything in the sky to fire your slingshot at it. Knocking out birds, nudging rockets off course and popping hot air balloons all earn points.</li>
       <li>The clock runs from the moment you jump. Get down fast for a speed bonus.</li>
     </ol>
     <button class="big" id="go">Board the plane</button>
@@ -183,7 +183,7 @@ const cam={x:0,top:START+120};let vig=null,camK=.4;
 
 function reset(){
   target={x:rnd(90,WORLD-90)};
-  p={x:WORLD/2,alt:START,vx:0,vy:0,tx:WORLD/2,chute:false,open:0,pullAlt:null,stun:0,coins:0,time:0,say:'',sayT:0,quipT:rnd(6,9),streak:0,rocketT:rnd(6,10),canopyT:0,wind:0,done:false,crash:false};
+  p={x:WORLD/2,alt:START,vx:0,vy:0,tx:WORLD/2,chute:false,open:0,pullAlt:null,stun:0,coins:0,time:0,shotPts:0,say:'',sayT:0,quipT:rnd(6,9),streak:0,rocketT:rnd(6,10),canopyT:0,wind:0,done:false,crash:false};
   plane={x:-60,alt:START+40};
   wph=rnd(0,6.28);fx=[];
   coins=[];
@@ -265,26 +265,27 @@ function pull(){
   setHint('Steer onto the target!\nTap the sky to fire your slingshot.',3.4);say(pick(Q.chute),2.4);music('canopy');
 }
 let shots=[],slingT=0;
-function handlePos(){return{x:p.x+3-clamp(p.vx,-95,95)*.08+Math.sin(t*2.6)*4.5+Math.sin(t*7.3)*1,alt:p.alt-44+Math.abs(Math.sin(t*2.6))*1.5}}
+function handlePos(){return{x:p.x+3-clamp(p.vx,-95,95)*.08+Math.sin(t*2.6)*4.5+Math.sin(t*7.3)*1,alt:p.alt+42+Math.sin(t*5.1)*1.5}}
 function shoot(cx,cy){
   if(slingT>0)return;slingT=.3;
   const wx=cam.x+cx/s,wa=cam.top-cy/s,hx=p.x+4,ha=p.alt+15;
   let dx=wx-hx,da=wa-ha;const L=Math.hypot(dx,da)||1,v=300;
   shots.push({x:hx,alt:ha,vx:dx/L*v,va:da/L*v,life:1.4});sfx.sling();p.slingA=.25;
 }
+function score(b,n){p.shotPts+=n;addFx({x:b.x,alt:b.alt-8,txt:'+'+n+' pts',vy:18,life:1.1,max:1.1,col:'#7dffb3'})}
 function hitWith(b,sh){
   const side=sh.vx>=0?1:-1;
   switch(b.kind){
     case 'bird':case 'goose':case 'chicken':
-      b.ko=1;b.dead=1;b.sp=side*25;b.d=side;b.va=-80;sfx.ko();
+      score(b,b.kind=='chicken'?40:25);b.ko=1;b.dead=1;b.sp=side*25;b.d=side;b.va=-80;sfx.ko();
       coins.push({x:clamp(b.x,12,WORLD-12),alt:b.alt-12,sp:rnd(0,6)});
       addFx({x:b.x,alt:b.alt+10,txt:b.kind=='chicken'?'BAWK... zzz':'KO!',vy:20,life:1,max:1,col:'#ffd23f'});
       if(p.sayT<=0&&Math.random()<.5)say(pick(['Bullseye, birdie!','Sorry, little buddy!','It dropped a coin!']),1.8);return true;
     case 'rocket':
-      if(b.nudged)return true;b.nudged=1;b.d=side;b.sp=rnd(70,95);b.va=150;b.tilt=side*.55;sfx.tink();
+      if(b.nudged)return true;b.nudged=1;score(b,50);b.d=side;b.sp=rnd(70,95);b.va=150;b.tilt=side*.55;sfx.tink();
       addFx({x:b.x,alt:b.alt+16,txt:'nudge!',vy:20,life:.9,max:.9,col:'#ffd23f'});return true;
     case 'balloon':
-      if(b.dead)return true;b.dead=1;b.defl=0;b.va=-45;b.sp=0;sfx.pop();
+      if(b.dead)return true;b.dead=1;b.defl=0;score(b,30);b.va=-45;b.sp=0;sfx.pop();
       addFx({x:b.x,alt:b.alt+20,txt:'PFFFFT!',vy:20,life:1.2,max:1.2,col:'#fff'});
       if(p.sayT<=0)say(pick(['Oops. They had a parachute, right?','Pop goes the balloon!']),2);return true;
     case 'blimp':
@@ -438,7 +439,7 @@ function land(reason){
     r.lp=lp;r.ll=ll;
     r.pb=p.pullAlt<500?Math.round((500-p.pullAlt)*1.2):0;
     r.tb=Math.max(0,Math.round((60-p.time)*15));
-    r.total=p.coins*10+lp+r.pb+r.tb;
+    r.sp=p.shotPts;r.total=p.coins*10+lp+r.pb+r.tb+r.sp;
     for(let i=0;i<10;i++)addFx({x:p.x,alt:1,dust:1,vx:rnd(-30,30),vy:rnd(5,25),g:60,life:.8,max:.8});
   }
   for(const c of cows)if(Math.abs(c.x-p.x)<60)addFx({x:c.x,alt:22,txt:'Moo?',vy:8,life:1.6,max:1.6,col:'#fff'});
@@ -456,6 +457,7 @@ function showEnd(){
   const row=(a,b)=>'<div><span>'+a+'</span><b>'+b+'</b></div>';
   let h=row('Coin value','● '+r.coins+(r.crash?' (lost)':' × 10 = '+r.coins*10));
   h+=row('Chute opened at',r.pullAlt==null?'never':ft(r.pullAlt).toLocaleString()+' ft'+(r.crash?'':' → +'+r.pb));
+  if(!r.crash&&r.sp)h+=row('Slingshot hits','+'+r.sp);
   h+=row('Time to ground',r.time.toFixed(1)+' s'+(r.crash?'':' → +'+r.tb));
   if(!r.crash)h+=row(r.ll+(r.hard?' (hard)':''),'+'+r.lp);
   h+='<div class="tot"><span>Score</span><span>'+r.total+'</span></div>';
@@ -799,13 +801,13 @@ function draw(){
     arrow(target.x-p.x,p.alt,32,'#e8361a','#fff');
   }
   if(st=='fall'&&!p.chute){
-    const h=handlePos(),ex=p.cordDrag?p.cordX:h.x,ea=p.cordDrag?p.cordA:h.alt,sx=p.x+2.5,sa=p.alt-6,bend=p.cordDrag?0:-(h.x-p.x-3)*.6+clamp(p.vx,-95,95)*.05;
+    const h=handlePos(),ex=p.cordDrag?p.cordX:h.x,ea=p.cordDrag?p.cordA:h.alt,sx=p.x+2.5,sa=p.alt+2,bend=p.cordDrag?0:-(h.x-p.x-3)*.6+clamp(p.vx,-95,95)*.05;
     ctx.strokeStyle='#1e2547';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(sx,-sa);ctx.quadraticCurveTo((sx+ex)/2+bend,-(sa+ea)/2,ex,-ea);ctx.stroke();
     ctx.strokeStyle='#ffd23f';ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(sx,-sa);ctx.quadraticCurveTo((sx+ex)/2+bend,-(sa+ea)/2,ex,-ea);ctx.stroke();
     const pr=6+Math.sin(t*6)*1.5;ctx.strokeStyle='rgba(255,210,63,.7)';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(ex,-ea,pr,0,7);ctx.stroke();
     ctx.fillStyle='#e8361a';ctx.strokeStyle='#1e2547';ctx.lineWidth=.8;ctx.beginPath();ctx.roundRect(ex-3.5,-ea-2.5,7,5,2.2);ctx.fill();ctx.stroke();
     ctx.fillStyle='rgba(255,255,255,.6)';ctx.fillRect(ex-2.4,-ea-1.8,3,1);
-    if(p.time<6&&!p.cordDrag){ctx.font='800 5px Nunito,sans-serif';ctx.textAlign='center';ctx.lineWidth=1.4;ctx.strokeStyle='rgba(30,37,71,.7)';ctx.strokeText('YANK ME',ex,-ea+10);ctx.fillStyle='#fff';ctx.fillText('YANK ME',ex,-ea+10)}
+    if(p.time<6&&!p.cordDrag){ctx.font='800 5px Nunito,sans-serif';ctx.textAlign='center';ctx.lineWidth=1.4;ctx.strokeStyle='rgba(30,37,71,.7)';ctx.strokeText('YANK ME',ex,-ea-8);ctx.fillStyle='#fff';ctx.fillText('YANK ME',ex,-ea-8)}
   }
   // fx
   for(const f of fx){
@@ -858,6 +860,22 @@ function draw(){
       const rx=(b.x-cam.x)*s,ry=H-70,bl=(t*6|0)%2;
       ctx.fillStyle=bl?'#ff3b30':'#ffd23f';ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(rx,ry-18);ctx.lineTo(rx+17,ry+12);ctx.lineTo(rx-17,ry+12);ctx.closePath();ctx.stroke();ctx.fill();
       ctx.fillStyle='#1b1f2e';ctx.font='20px "Lilita One",sans-serif';ctx.textAlign='center';ctx.fillText('!',rx,ry+9);
+    }
+    {
+      const x=W-30,y0=118,y1=H-74,bw=14,Y=a=>y1-clamp(a/START,0,1)*(y1-y0);
+      ctx.save();ctx.fillStyle='rgba(10,30,80,.55)';ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=2;
+      ctx.beginPath();ctx.roundRect(x-bw/2,y0-6,bw,y1-y0+12,7);ctx.fill();ctx.stroke();
+      ctx.fillStyle='rgba(255,210,63,.75)';ctx.fillRect(x-bw/2+2,Y(500),bw-4,Y(80)-Y(500));
+      ctx.fillStyle='rgba(255,59,48,.85)';ctx.fillRect(x-bw/2+2,Y(80),bw-4,y1-Y(80)+4);
+      ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1;ctx.beginPath();
+      for(let fh=1000;fh<ft(START);fh+=1000){const yy=Y(fh/3.28084);ctx.moveTo(x-bw/2,yy);ctx.lineTo(x-bw/2+5,yy)}ctx.stroke();
+      ctx.font='12px "Lilita One",sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText('ALT',x,y0-12);
+      const my=Y(Math.max(0,p.alt)),lab=ft(Math.max(0,p.alt)).toLocaleString()+' ft';
+      ctx.font='15px "Lilita One",sans-serif';const lw=ctx.measureText(lab).width+14;
+      ctx.fillStyle=p.alt<80?'#ff3b30':p.alt<500?'#ffd23f':'#ffffff';ctx.strokeStyle='#1e2547';ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(x+bw/2+2,my);ctx.lineTo(x-bw/2-6,my-9);ctx.lineTo(x-bw/2-6-lw,my-9);ctx.lineTo(x-bw/2-6-lw,my+9);ctx.lineTo(x-bw/2-6,my+9);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.fillStyle='#1e2547';ctx.textAlign='right';ctx.fillText(lab,x-bw/2-12,my+5);
+      ctx.restore();
     }
     // sky preview window: whole world width, 1000 m below the diver; the ground is never drawn
     {
