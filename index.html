@@ -62,17 +62,17 @@ ol li{margin:6px 0}
   <div class="tscreen">
     <h1 class="logo">Parachute<br>Recruit</h1>
     <p class="tag">Your first jump. Good luck, recruit.</p>
-    <button id="ver" class="ver" title="Tap to load the latest version">v1.0000 &middot; tap to update</button>
+    <button id="ver" class="ver" title="Tap to load the latest version">v1.0001 &middot; tap to update</button>
     <button class="big" id="go">Board the plane</button>
     <button class="ghost" id="howbtn" aria-expanded="false">How to play</button>
     <div id="how" class="card how hide">
     <ol>
-      <li>Tap to jump out of the plane.</li>
+      <li>Watch the jump meter and tap to jump when the plane is over the green zone. A perfect exit drops you into the middle of the action and earns a bonus.</li>
       <li>Drag left and right to grab coins as you fall. Gold coins are worth 2, but they turn silver (worth 1) once your chute opens.</li>
       <li>Grab the red ripcord handle fluttering above your diver and yank it. Watch the altimeter on the right. Too late and you crash. Too early and the wind takes you. Pull in the yellow zone for a daring bonus.</li>
       <li>Steer onto the target to land. The red arrow by your diver points to the landing site, the gold one to the nearest coin.</li>
       <li>Dodge planes, blimps, helicopters, hot air balloons, geese, flying chickens, UFOs and the odd rocket. Hit one and you bounce off it. Near the ground, stay clear of buildings and power lines.</li>
-      <li>Once your chute is open, tap anything in the sky to fire your slingshot at it. Knocking out birds, nudging rockets off course and popping hot air balloons all earn points.</li>
+      <li>Once your chute is open, tap anything in the sky to fire your slingshot at it. Everything reacts: knock out birds, nudge rockets, pop balloons, make the UFO alien yell, turn planes around and wreck blimps for points. Tapping on your diver doesn't fire. Watch out for birds overhead. They poop.</li>
       <li>The clock runs from the moment you jump. Get down fast for a speed bonus.</li>
     </ol>
     </div>
@@ -185,6 +185,8 @@ const sfx={
   ko:()=>{tone(700,300,.15,'square',.07);tone(1200,1600,.1,'triangle',.06,.12)},
   pop:()=>{tone(900,120,.12,'square',.1);tone(500,60,.8,'sawtooth',.05,.05)},
   squeak:()=>tone(1300,1700,.15,'sine',.08),
+  plop:()=>tone(500,300,.08,'sine',.05),
+  splat:()=>{tone(200,60,.25,'sawtooth',.12);tone(120,40,.3,'square',.06,.03)},
   warn:()=>{tone(880,880,.08,'square',.06);tone(880,880,.08,'square',.06,.15)},
   chute:()=>{tone(500,90,.45,'sawtooth',.06);tone(200,60,.4,'triangle',.12)},
   crash:()=>{tone(140,40,.6,'sawtooth',.2);tone(90,30,.7,'square',.12,.05)},
@@ -203,19 +205,23 @@ function reset(){
   plane={x:-60,alt:START+40};
   wph=rnd(0,6.28);fx=[];
   coins=[];
-  let a=START-140,cx=rnd(120,WORLD-120);
+  const pat=(cx,a)=>{
+    const k=Math.random()*5|0,d=Math.random()<.5?-1:1;
+    if(k==0)for(let i=0;i<7;i++)coins.push({x:cx,alt:a-i*15});
+    if(k==1)for(let i=0;i<6;i++)coins.push({x:cx+(i-2.5)*15,alt:a});
+    if(k==2)for(let i=0;i<7;i++)coins.push({x:cx+d*(i-3)*13,alt:a-i*15});
+    if(k==3)for(let i=0;i<8;i++){const q=i/8*6.283;coins.push({x:cx+Math.cos(q)*22,alt:a+Math.sin(q)*22})}
+    if(k==4)for(let i=0;i<9;i++)coins.push({x:cx+Math.sin(i*.8)*20,alt:a-i*14});
+  };
+  let a=START-120,cx=rnd(120,WORLD-120);
   while(a>50){
-    cx=clamp(cx+rnd(-170,170),40,WORLD-40);
-    const dens=a>800?1:.5;
-    if(Math.random()<dens){
-      const k=Math.random()*4|0,d=Math.random()<.5?-1:1;
-      if(k==0)for(let i=0;i<6;i++)coins.push({x:cx,alt:a-i*15});
-      if(k==1)for(let i=0;i<5;i++)coins.push({x:cx+(i-2)*15,alt:a});
-      if(k==2)for(let i=0;i<6;i++)coins.push({x:cx+d*(i-2.5)*13,alt:a-i*15});
-      if(k==3)for(let i=0;i<8;i++){const q=i/8*6.283;coins.push({x:cx+Math.cos(q)*22,alt:a+Math.sin(q)*22})}
-    }
-    if(Math.random()<.12)coins.push({x:clamp(cx+rnd(-70,70),20,WORLD-20),alt:a-60,gem:1});
-    a-=rnd(85,150);
+    cx=clamp(cx+rnd(-150,150),40,WORLD-40);
+    const lo=a<800;
+    if(!lo||Math.random()<.8)pat(cx,a);
+    if(Math.random()<(lo?.5:.75))pat(clamp(cx+(Math.random()<.5?-1:1)*rnd(160,320),40,WORLD-40),a-rnd(0,40));
+    for(let i=0;i<4;i++)coins.push({x:rnd(20,WORLD-20),alt:a-rnd(0,90)});
+    if(Math.random()<.18)coins.push({x:clamp(cx+rnd(-90,90),20,WORLD-20),alt:a-60,gem:1});
+    a-=rnd(75,120);
   }
   coins.forEach(c=>{c.x=clamp(c.x,12,WORLD-12);c.sp=rnd(0,6)});
   traffic=[];
@@ -268,10 +274,12 @@ const BLIMPS=["MOSTLY HELIUM","EAT MORE CLOUDS","SKY SNACKS","NOT A BALLOON"];
 function say(txt,d=2.6){if(!p)return;p.say=txt;p.sayT=d}
 function setHint(txt,dur=2.6){$('hint').textContent=txt;$('hint').style.opacity=1;hintT=dur}
 
-function startPlane(){reset();shots=[];camK=.4;music('theme');engineStart();$('time').textContent='0.0s';st='plane';$('menu').classList.add('hide');$('end').classList.add('hide');$('hud').classList.remove('hide');updCoins();setHint('Tap anywhere to jump!\n'+pick(Q.plane),99)}
+function startPlane(){reset();shots=[];poops=[];poopT=2;camK=.4;music('theme');engineStart();$('time').textContent='0.0s';st='plane';$('menu').classList.add('hide');$('end').classList.add('hide');$('hud').classList.remove('hide');updCoins();setHint('Tap to jump when the marker is in the green!\n'+pick(Q.plane),99)}
 function jump(){
   st='fall';sfx.jump();engineStop(3.5);music('fall');
   p.x=clamp(plane.x-10,10,WORLD-10);p.tx=p.x;p.alt=plane.alt-8;p.vy=8;p.vx=0;
+  {const d=Math.abs(plane.x-10-WORLD/2);p.exitB=d<55?150:d<110?60:0;
+   if(p.exitB)addFx({x:p.x,alt:p.alt+20,txt:(p.exitB>100?'PERFECT EXIT! +':'Good exit +')+p.exitB,vy:15,life:1.8,max:1.8,col:p.exitB>100?'#7dffb3':'#ffd23f'})}
   setHint('Drag to steer. Yank the red handle\nto open your chute!',3.6);say(pick(Q.jump),2.4);
 }
 function pull(){
@@ -280,7 +288,7 @@ function pull(){
   $('pull').classList.add('hide');
   setHint('Steer onto the target!\nTap the sky to fire your slingshot.',3.4);say(pick(Q.chute),2.4);music('canopy');
 }
-let shots=[],slingT=0;
+let shots=[],slingT=0,poops=[],poopT=2;
 function handlePos(){return{x:p.x+3-clamp(p.vx,-95,95)*.08+Math.sin(t*2.6)*4.5+Math.sin(t*7.3)*1,alt:p.alt+42+Math.sin(t*5.1)*1.5}}
 function shoot(cx,cy){
   if(slingT>0)return;slingT=.3;
@@ -288,6 +296,7 @@ function shoot(cx,cy){
   let dx=wx-hx,da=wa-ha;const L=Math.hypot(dx,da)||1,v=300;
   shots.push({x:hx,alt:ha,vx:dx/L*v,va:da/L*v,life:1.4});sfx.sling();p.slingA=.25;
 }
+function bub(b,txt,oy){addFx({x:b.x,alt:b.alt,fo:b,oy:oy||(b.h/2+12),txt,bub:1,life:2,max:2})}
 function score(b,n){p.shotPts+=n;addFx({x:b.x,alt:b.alt-8,txt:'+'+n+' pts',vy:18,life:1.1,max:1.1,col:'#7dffb3'})}
 function hitWith(b,sh){
   const side=sh.vx>=0?1:-1;
@@ -303,11 +312,23 @@ function hitWith(b,sh){
     case 'balloon':
       if(b.dead)return true;b.dead=1;b.defl=0;score(b,30);b.va=-45;b.sp=0;sfx.pop();
       addFx({x:b.x,alt:b.alt+20,txt:'PFFFFT!',vy:20,life:1.2,max:1.2,col:'#fff'});
-      if(p.sayT<=0)say(pick(['Oops. They had a parachute, right?','Pop goes the balloon!']),2);return true;
+      bub(b,pick(['Hey! We paid for this ride!','Not the basket!']),30);return true;
     case 'blimp':
-      b.ow=1.2;sfx.squeak();addFx({x:b.x,alt:b.alt+16,txt:'ow!',vy:20,life:.9,max:.9,col:'#fff'});return true;
+      b.hits=(b.hits||0)+1;b.ow=1.2;sfx.squeak();
+      if(b.hits>=3&&!b.leak){b.leak=1;b.dead=1;b.lk=0;b.va=25;b.sp=95;score(b,75);sfx.pop();bub(b,'PFFFRRRRT!')}
+      else bub(b,b.hits==1?'OW!':'Stop that!');return true;
     case 'ufo':
-      b.flash=.5;sfx.zap();addFx({x:b.x,alt:b.alt+12,txt:'nope.',vy:20,life:.9,max:.9,col:'#7ff3ff'});return true;
+      b.flash=.5;sfx.zap();
+      if(!b.angry){b.angry=1;b.sp*=2.2;score(b,60)}
+      b.alien=2.6;bub(b,pick(['HEY! WE COME IN PEACE!','Earthling is RUDE!','Take me to your... OW!','I am telling the mothership!']),22);return true;
+    case 'plane':
+      b.hits=(b.hits||0)+1;sfx.tink();
+      if(b.hits>=2&&!b.turned){b.turned=1;b.d=-b.d;score(b,20);bub(b,pick(["Okay, okay! Turning around!","Not today, slingshot kid!"]))}
+      else if(!b.turned)bub(b,pick(['Hey!','Was that a ROCK?!']));return true;
+    case 'heli':
+      b.hits=(b.hits||0)+1;b.wob=1;sfx.tink();
+      if(b.hits>=2&&!b.fled){b.fled=1;b.va=110;b.sp=45;b.wait=0;score(b,20);bub(b,"I'm outta here!")}
+      else bub(b,'Watch the rotor!');return true;
     default:
       sfx.tink();addFx({x:sh.x,alt:sh.alt,txt:'tink',vy:15,life:.6,max:.6,col:'#e8eef5'});return true;
   }
@@ -320,7 +341,6 @@ cv.addEventListener('pointerdown',e=>{
   unlock();
   if(st=='plane'){jump();return}
   drag={id:e.pointerId,x:e.clientX,sx:e.clientX,sy:e.clientY,t0:performance.now(),mv:0};
-  if(st=='fall'&&p.chute)shoot(e.clientX,e.clientY);
   if(st=='fall'&&!p.chute){const h=handlePos(),hx=(h.x-cam.x)*s,hy=(cam.top-h.alt)*s;
     if(Math.hypot(e.clientX-hx,e.clientY-hy)<46){drag.cord=true;drag.hx=hx;drag.hy=hy;p.cordX=h.x;p.cordA=h.alt;p.cordDrag=true}}
 });
@@ -331,7 +351,12 @@ addEventListener('pointermove',e=>{
   const dx=e.clientX-drag.x;drag.x=e.clientX;drag.mv+=Math.abs(dx);
   p.tx=clamp(p.tx+dx/s*1.35,8,WORLD-8);
 });
-const endDrag=e=>{if(drag&&e.pointerId===drag.id){drag=null;if(p)p.cordDrag=false}};
+const endDrag=e=>{if(drag&&e.pointerId===drag.id){
+  const d=drag;drag=null;if(p)p.cordDrag=false;
+  if(e.type=='pointerup'&&!d.cord&&st=='fall'&&p.chute&&performance.now()-d.t0<320&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<14){
+    const dx=(p.x-cam.x)*s,dy=(cam.top-p.alt)*s;
+    if(Math.hypot(e.clientX-dx,e.clientY-dy)>s*16)shoot(e.clientX,e.clientY);
+  }}};
 addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
 $('pull').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();unlock();pull()});
 $('pull').addEventListener('keydown',e=>{if(e.key=='Enter')pull()});
@@ -365,7 +390,9 @@ function update(dt){
     if(b.kind!='rocket'){if(b.x>WORLD+90)b.x=-90;if(b.x<-90)b.x=WORLD+90}
     if(b.kind=='heli'&&b.alt>1900){b.alt=7;b.x=rnd(0,WORLD);b.wait=rnd(2,10)}
   }
-  for(const b of traffic){if(b.ko)b.spin=(b.spin||0)+dt*12;if(b.defl!=null)b.defl=Math.min(1,b.defl+dt*1.2);if(b.ow>0)b.ow-=dt;if(b.flash>0)b.flash-=dt;
+  for(const b of traffic){if(b.ko)b.spin=(b.spin||0)+dt*12;if(b.defl!=null)b.defl=Math.min(1,b.defl+dt*1.2);if(b.ow>0)b.ow-=dt;if(b.alien>0)b.alien-=dt;if(b.wob>0)b.wob-=dt;
+    if(b.leak){b.lk+=dt;b.alt+=Math.sin(t*7+b.ph)*50*dt;if(Math.random()<.5)addFx({x:b.x-b.d*40,alt:b.alt,dust:1,vx:-b.d*30,vy:rnd(-10,10),life:.5,max:.5});if(p&&b.alt>p.alt+600)b.gone=1}
+    if(b.fled&&p&&b.alt>p.alt+500)b.gone=1;if(b.flash>0)b.flash-=dt;
     if((b.ko||b.defl!=null)&&(b.alt<-20||p&&b.alt<p.alt-600))b.gone=1}
   if(p)traffic=traffic.filter(b=>!b.gone&&(b.kind!='rocket'||b.alt<p.alt+500));
   if(slingT>0)slingT-=dt;if(p&&p.slingA>0)p.slingA-=dt;
@@ -375,13 +402,25 @@ function update(dt){
       if(Math.abs(b.x-sh.x)<b.w/2+2&&Math.abs(b.alt-sh.alt)<b.h/2+2){if(hitWith(b,sh)){sh.life=0;break}}}
   }
   shots=shots.filter(sh=>sh.life>0&&sh.alt>0);
-  for(const f of fx){f.x+=f.vx*dt;f.alt+=f.vy*dt;f.vy-=f.g?f.g*dt:0;f.life-=dt}
+  if(st=='fall'){
+    poopT-=dt;
+    if(poopT<=0){poopT=rnd(1.2,2.5);
+      const c=traffic.filter(b=>!b.dead&&(b.kind=='bird'||b.kind=='goose'||b.kind=='chicken')&&Math.abs(b.x-p.x)<90&&b.alt>p.alt+25&&b.alt<p.alt+260);
+      if(c.length&&Math.random()<.75){const b=pick(c);poops.push({x:b.x,alt:b.alt-4,va:-(p.chute?40:150)});sfx.plop()}}
+    for(const q of poops){q.va-=80*dt;q.alt+=q.va*dt;
+      if(!q.done&&Math.abs(q.x-p.x)<7&&Math.abs(q.alt-(p.alt+6))<9){q.done=1;p.splat=2.6;sfx.splat();
+        const lost=Math.min(1,p.coins);p.coins-=lost;updCoins();say(pick(['EWWW!','Right in the goggles!','Was that... oh no.','Birds: 1, me: 0.']),2);
+        addFx({x:p.x,alt:p.alt+14,txt:'SPLAT!'+(lost?' -1':''),vy:20,life:1,max:1,col:'#e8f5c8'})}}
+    poops=poops.filter(q=>!q.done&&q.alt>p.alt-300&&q.alt>0);
+  }
+  if(p&&p.splat>0)p.splat-=dt;
+  for(const f of fx){if(f.fo){f.x=f.fo.x;f.alt=f.fo.alt+f.oy}else{f.x+=f.vx*dt;f.alt+=f.vy*dt;f.vy-=f.g?f.g*dt:0}f.life-=dt}
   fx=fx.filter(f=>f.life>0);
   const vh=H/s,vw=W/s;
 
   if(st=='menu'||st=='plane'){
     if(!plane)reset();
-    plane.x+=55*dt;if(plane.x>WORLD+70)plane.x=-70;
+    plane.x+=(st=='plane'?85:55)*dt;if(plane.x>WORLD+70)plane.x=-70;
     cam.x=vw>WORLD?(WORLD-vw)/2:clamp(plane.x-vw/2,0,WORLD-vw);
     cam.top=plane.alt+vh*.42;
     return;
@@ -458,7 +497,7 @@ function land(reason){
     r.lp=lp;r.ll=ll;
     r.pb=p.pullAlt<500?Math.round((500-p.pullAlt)*1.2):0;
     r.tb=Math.max(0,Math.round((60-p.time)*15));
-    r.sp=p.shotPts;r.total=p.coins*10+lp+r.pb+r.tb+r.sp;
+    r.sp=p.shotPts;r.eb=p.exitB||0;r.total=p.coins*10+lp+r.pb+r.tb+r.sp+r.eb;
     for(let i=0;i<10;i++)addFx({x:p.x,alt:1,dust:1,vx:rnd(-30,30),vy:rnd(5,25),g:60,life:.8,max:.8});
   }
   for(const c of cows)if(Math.abs(c.x-p.x)<60)addFx({x:c.x,alt:22,txt:'Moo?',vy:8,life:1.6,max:1.6,col:'#fff'});
@@ -476,6 +515,7 @@ function showEnd(){
   const row=(a,b)=>'<div><span>'+a+'</span><b>'+b+'</b></div>';
   let h=row('Coin value','● '+r.coins+(r.crash?' (lost)':' × 10 = '+r.coins*10));
   h+=row('Chute opened at',r.pullAlt==null?'never':ft(r.pullAlt).toLocaleString()+' ft'+(r.crash?'':' → +'+r.pb));
+  if(!r.crash&&r.eb)h+=row('Jump timing','+'+r.eb);
   if(!r.crash&&r.sp)h+=row('Slingshot hits','+'+r.sp);
   h+=row('Time to ground',r.time.toFixed(1)+' s'+(r.crash?'':' → +'+r.tb));
   if(!r.crash)h+=row(r.ll+(r.hard?' (hard)':''),'+'+r.lp);
@@ -618,7 +658,7 @@ function cow(c){
 }
 
 function drawThing(b){
-  ctx.save();ctx.translate(b.x,-b.alt);if(b.ko)ctx.rotate(b.spin);if(b.tilt)ctx.rotate(b.tilt);if(b.ow>0)ctx.scale(1+Math.sin(b.ow*30)*.06,1-Math.sin(b.ow*30)*.08);if(b.flash>0)ctx.globalAlpha=.4+.6*Math.abs(Math.sin(b.flash*40));
+  ctx.save();ctx.translate(b.x,-b.alt);if(b.ko)ctx.rotate(b.spin);if(b.tilt)ctx.rotate(b.tilt);if(b.ow>0)ctx.scale(1+Math.sin(b.ow*30)*.06,1-Math.sin(b.ow*30)*.08);if(b.wob>0)ctx.rotate(Math.sin(b.wob*25)*.35*b.wob);if(b.leak){const k=Math.max(.55,1-b.lk*.08);ctx.scale(k,k);ctx.rotate(Math.sin(t*9)*.15)}if(b.flash>0)ctx.globalAlpha=.4+.6*Math.abs(Math.sin(b.flash*40));
   if(b.kind!='rocket'&&b.kind!='balloon')ctx.scale(b.d,1);
   ctx.lineWidth=.8;ctx.strokeStyle='#22325a';ctx.lineCap='round';
   const f=Math.sin(t*14+b.ph);
@@ -667,6 +707,10 @@ function drawThing(b){
     if((t*3+b.ph)%4<.6){ctx.fillStyle='#ffb21f';ctx.beginPath();ctx.moveTo(-1.5,10);ctx.lineTo(0,5);ctx.lineTo(1.5,10);ctx.fill()}
     break}
   case 'ufo':{
+    if(b.alien>0){const up=Math.min(1,(2.6-b.alien)*5,b.alien*4)*9;ctx.save();ctx.scale(b.d,1);
+      ctx.strokeStyle='#3fae4f';ctx.lineWidth=.6;ctx.beginPath();ctx.moveTo(-1.5,-6-up);ctx.lineTo(-3,-10-up);ctx.moveTo(1.5,-6-up);ctx.lineTo(3,-10-up);ctx.stroke();
+      dot(-3,-10-up,.9,'#ff5a1f');dot(3,-10-up,.9,'#ff5a1f');ctx.fillStyle='#7ee08a';ctx.beginPath();ctx.ellipse(0,-4-up,3.6,4,0,0,7);ctx.fill();ctx.strokeStyle='#22325a';ctx.lineWidth=.5;ctx.stroke();
+      dot(-1.3,-5-up,1.1,'#1b1f2e');dot(1.3,-5-up,1.1,'#1b1f2e');ctx.fillStyle='#5a1020';ctx.beginPath();ctx.ellipse(0,-1.8-up,1.2,1+Math.sin(t*30)*.4,0,0,7);ctx.fill();ctx.restore()}
     ctx.fillStyle='rgba(127,243,255,.75)';ctx.beginPath();ctx.ellipse(0,-3,7,6,0,Math.PI,0);ctx.fill();ctx.stroke();
     ctx.fillStyle='#7ee08a';ctx.beginPath();ctx.arc(0,-4,2.4,0,7);ctx.fill();ctx.fillStyle='#1b1f2e';ctx.fillRect(-1.3,-4.6,1,1);ctx.fillRect(.4,-4.6,1,1);
     ctx.fillStyle='#b9c4d2';ctx.beginPath();ctx.ellipse(0,0,17,4.5,0,0,7);ctx.fill();ctx.stroke();
@@ -808,6 +852,7 @@ function draw(){
     if(Math.sin(t*2.5+c.sp*3)>.93)star(x+3.5*sx,y-4,2.4,'#fff');
   }
   for(const b of traffic)if(b.alt<top+40&&b.alt>bot-40)drawThing(b);
+  for(const q of poops){ctx.fillStyle='#f4f7e8';ctx.strokeStyle='#5c6b3a';ctx.lineWidth=.5;ctx.beginPath();ctx.ellipse(q.x,-q.alt,1.8,2.6,0,0,7);ctx.fill();ctx.stroke();dot(q.x+.4,-q.alt+1,.8,'#6b7f3a')}
   for(const sh of shots){ctx.fillStyle='rgba(255,255,255,.45)';ctx.beginPath();ctx.arc(sh.x-sh.vx*.02,-sh.alt+sh.va*.02,1.6,0,7);ctx.fill();dot(sh.x,-sh.alt,2,'#8a8f9c','#1e2547')}
   if(st!='menu'&&st!='plane')drawDiver();
   // guide arrows around the diver
@@ -831,7 +876,11 @@ function draw(){
   // fx
   for(const f of fx){
     const a=clamp(f.life/f.max,0,1);ctx.globalAlpha=a;
-    if(f.txt){ctx.fillStyle=f.col;ctx.font='10px "Lilita One",sans-serif';ctx.textAlign='center';ctx.strokeStyle='rgba(0,0,0,.4)';ctx.lineWidth=1.5;ctx.strokeText(f.txt,f.x,-f.alt);ctx.fillText(f.txt,f.x,-f.alt)}
+    if(f.bub){ctx.font='800 6.5px Nunito,sans-serif';const w=ctx.measureText(f.txt).width+8,x=f.x-w/2,y=-f.alt-12;
+      ctx.fillStyle='#fff';ctx.strokeStyle='#1e2547';ctx.lineWidth=.8;ctx.beginPath();ctx.roundRect(x,y,w,10,4);ctx.fill();ctx.stroke();
+      ctx.beginPath();ctx.moveTo(f.x-2.5,y+10);ctx.lineTo(f.x,y+14);ctx.lineTo(f.x+2.5,y+10);ctx.fill();
+      ctx.fillStyle='#1e2547';ctx.textAlign='center';ctx.fillText(f.txt,f.x,y+7.3)}
+    else if(f.txt){ctx.fillStyle=f.col;ctx.font='10px "Lilita One",sans-serif';ctx.textAlign='center';ctx.strokeStyle='rgba(0,0,0,.4)';ctx.lineWidth=1.5;ctx.strokeText(f.txt,f.x,-f.alt);ctx.fillText(f.txt,f.x,-f.alt)}
     else if(f.coin){ctx.fillStyle='#f5c518';ctx.beginPath();ctx.arc(f.x,-f.alt,3.5,0,7);ctx.fill()}
     else if(f.dust){ctx.fillStyle=f.fire?(f.life>.4?'#ffb21f':'#777'):'#b59a6a';ctx.beginPath();ctx.arc(f.x,-f.alt,3*(1.5-a),0,7);ctx.fill()}
     ctx.globalAlpha=1;
@@ -847,10 +896,15 @@ function draw(){
   }
   if(!vig||vig.w!==W||vig.h!==H){const vg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.45,W/2,H/2,Math.max(W,H)*.8);vg.addColorStop(0,'rgba(10,20,60,0)');vg.addColorStop(1,'rgba(10,20,60,.28)');vig={g:vg,w:W,h:H}}
   ctx.fillStyle=vig.g;ctx.fillRect(0,0,W,H);
+  if(p&&p.splat>0){ctx.globalAlpha=Math.min(.92,p.splat/1.2);const R0=Math.min(W,H);
+    for(const [fx_,fy,fr] of [[.32,.42,.2],[.6,.35,.14],[.5,.58,.17],[.72,.55,.1],[.25,.6,.09]]){ctx.fillStyle='#f2f6e6';ctx.beginPath();ctx.arc(W*fx_,H*fy,R0*fr,0,7);ctx.fill();
+      for(let i=0;i<6;i++){const a=i*1.05+fx_*9;ctx.beginPath();ctx.arc(W*fx_+Math.cos(a)*R0*fr*1.05,H*fy+Math.sin(a)*R0*fr*1.05,R0*fr*.3,0,7);ctx.fill()}
+      ctx.fillStyle='#c9d4a8';ctx.beginPath();ctx.arc(W*fx_+R0*fr*.2,H*fy+R0*fr*.15,R0*fr*.35,0,7);ctx.fill()}
+    ctx.globalAlpha=1}
   if(p&&p.sayT>0&&p.say&&(st=='fall'||st=='landed')){
     ctx.font='800 14px Nunito,sans-serif';const tw=ctx.measureText(p.say).width,bw=Math.min(W-24,tw+20),bh=30;
     const dx=(p.x-cam.x)*s,dy=(cam.top-p.alt)*s-(p.chute&&st=='fall'?95:62)*(s/2.8);
-    const below=p.chute&&st=='fall',bx=clamp(dx-bw/2,12,W-12-bw),by=below?clamp((cam.top-p.alt)*s+30*(s/2.8)+12,60,H-bh-10):clamp(dy-bh-10,60,H-bh-10);
+    const below=st=='fall',bx=clamp(dx-bw/2,12,W-12-bw),by=below?clamp((cam.top-p.alt)*s+(p.chute?30:44)*(s/2.8)+12,60,H-bh-10):clamp(dy-bh-10,60,H-bh-10);
     ctx.globalAlpha=Math.min(1,p.sayT*3);
     ctx.fillStyle='#fff';ctx.strokeStyle='#1e2547';ctx.lineWidth=2;
     ctx.beginPath();ctx.roundRect(bx,by,bw,bh,12);ctx.fill();ctx.stroke();
@@ -859,6 +913,14 @@ function draw(){
     ctx.beginPath();ctx.moveTo(tx-7,ey);ctx.lineTo(tx,ey+dir*9);ctx.lineTo(tx+7,ey);ctx.stroke();
     ctx.fillStyle='#1e2547';ctx.textAlign='center';ctx.save();ctx.beginPath();ctx.rect(bx+4,by,bw-8,bh);ctx.clip();ctx.fillText(p.say,bx+bw/2,by+20);ctx.restore();
     ctx.globalAlpha=1;
+  }
+  if(st=='plane'){
+    const x0=30,x1=W-30,y=H-130,X=u=>x0+clamp((u+70)/(WORLD+140),0,1)*(x1-x0);
+    ctx.font='16px "Lilita One",sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.shadowColor='rgba(0,0,0,.4)';ctx.shadowOffsetY=2;ctx.fillText('JUMP METER: tap in the green!',W/2,y-22);ctx.shadowColor='transparent';
+    ctx.fillStyle='rgba(10,30,80,.6)';ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.beginPath();ctx.roundRect(x0,y-10,x1-x0,20,10);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#ffd23f';ctx.fillRect(X(WORLD/2-110),y-7,X(WORLD/2+110)-X(WORLD/2-110),14);
+    ctx.fillStyle='#3ddc84';ctx.fillRect(X(WORLD/2-55),y-7,X(WORLD/2+55)-X(WORLD/2-55),14);
+    const mx=X(plane.x-10);ctx.fillStyle='#ff5a1f';ctx.strokeStyle='#1e2547';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(mx,y+4);ctx.lineTo(mx-9,y-18);ctx.lineTo(mx+9,y-18);ctx.closePath();ctx.fill();ctx.stroke();
   }
   if(st=='fall'){
     const sx=(target.x-cam.x)*s,dist=Math.round(target.x-p.x);

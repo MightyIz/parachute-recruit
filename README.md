@@ -6,12 +6,12 @@ Jump out of the plane, drag left and right to grab coins while you fall, and pic
 
 ## How to play
 
-1. Tap to jump out of the plane.
+1. Watch the jump meter and tap to jump when the plane is over the green zone. A perfect exit drops you into the middle of the action and earns a bonus.
 2. Drag left and right to grab coins. Gold coins are worth 2 while you're free falling. They turn silver (worth 1) once your chute opens. Gems are worth 5.
 3. Grab the red ripcord handle fluttering above your diver and yank it. Pull in the altimeter's yellow zone for a daring bonus, but not in the red.
 4. Steer onto the target. The red arrow points to the landing site and the gold arrow points to the nearest coin.
 5. Dodge planes, blimps, helicopters, hot air balloons, geese, flying chickens, UFOs and the odd rocket. If you hit one you bounce off it. Near the ground, watch out for buildings and power lines.
-6. Once your chute is open, tap anything in the sky to fire your slingshot at it. Knocking out birds, nudging rockets off course and popping hot air balloons earns points. Planes don't care.
+6. Once your chute is open, tap anything in the sky to fire your slingshot at it. Everything reacts and earns points: knock out birds, nudge rockets, pop balloons, make the UFO alien yell, turn planes around (two hits) and wreck blimps (three hits). Tapping on your diver steers only. Birds overhead sometimes poop on you.
 7. Land fast for a speed bonus.
 
 The game has its own theme and background music. Tap the music button to turn it off.
