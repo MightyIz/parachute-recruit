@@ -35,6 +35,18 @@ ol li{margin:6px 0}
 .rows div b{white-space:nowrap}
 .rows .tot{font:24px 'Lilita One',system-ui,sans-serif;border:0;color:#ff5a1f}
 .rank{font:20px 'Lilita One',system-ui,sans-serif;color:#18a094;margin:8px 0 0!important}
+.ver{display:inline-block;margin:0 0 8px;padding:6px 12px;min-height:32px;border:2px solid #18b3a6;border-radius:999px;background:#e8faf8;color:#0f7f75;font:800 13px Nunito,sans-serif;cursor:pointer;touch-action:manipulation}
+.ver:active{transform:translateY(1px)}
+.panel{z-index:10}
+.title{background:linear-gradient(180deg,rgba(8,28,70,.15),rgba(8,28,70,.55))}
+.tscreen{width:100%;max-width:380px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}
+.logo{font:68px/.95 'Lilita One',system-ui,sans-serif;color:#fff;margin:0;-webkit-text-stroke:3px #ff5a1f;paint-order:stroke fill;text-shadow:0 6px 0 #b33a0c,0 14px 30px rgba(0,0,0,.35);transform:rotate(-3deg);animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:rotate(-3deg) translateY(-8px)}}
+@media(prefers-reduced-motion:reduce){.logo{animation:none}}
+.tag{margin:0;font-weight:800;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.ghost{font:18px 'Lilita One',system-ui,sans-serif;color:#fff;background:rgba(255,255,255,.15);border:2px solid #fff;border-radius:14px;padding:10px 20px;min-height:48px;width:100%;cursor:pointer;touch-action:manipulation}
+.how{text-align:left;padding:14px 16px;max-height:45vh;overflow-y:auto}
+.how ol{margin:0;padding-left:20px;font-size:15px}
 .tip{font-size:15px;color:#4a5a7a;margin:4px 0 16px!important}
 .hide{display:none!important}
 </style>
@@ -46,10 +58,14 @@ ol li{margin:6px 0}
 <button id="mus" aria-label="Music on or off">&#9835;</button>
 <button id="pull" class="hide" aria-label="Pull parachute">PULL<span>ripcord</span></button>
 
-<div id="menu" class="panel">
-  <div class="card">
-    <h1>Parachute Recruit</h1>
-    <p>Your first jump. Good luck, recruit.</p>
+<div id="menu" class="panel title">
+  <div class="tscreen">
+    <h1 class="logo">Parachute<br>Recruit</h1>
+    <p class="tag">Your first jump. Good luck, recruit.</p>
+    <button id="ver" class="ver" title="Tap to load the latest version">v1.0000 &middot; tap to update</button>
+    <button class="big" id="go">Board the plane</button>
+    <button class="ghost" id="howbtn" aria-expanded="false">How to play</button>
+    <div id="how" class="card how hide">
     <ol>
       <li>Tap to jump out of the plane.</li>
       <li>Drag left and right to grab coins as you fall. Gold coins are worth 2, but they turn silver (worth 1) once your chute opens.</li>
@@ -59,7 +75,7 @@ ol li{margin:6px 0}
       <li>Once your chute is open, tap anything in the sky to fire your slingshot at it. Knocking out birds, nudging rockets off course and popping hot air balloons all earn points.</li>
       <li>The clock runs from the moment you jump. Get down fast for a speed bonus.</li>
     </ol>
-    <button class="big" id="go">Board the plane</button>
+    </div>
   </div>
 </div>
 
@@ -327,6 +343,9 @@ addEventListener('keyup',e=>{keys[e.key]=0});
 addEventListener('pointerdown',()=>{unlock();if(!MUS.cur&&(st=='menu'||st=='end'))music('theme')},{capture:true});
 $('mus').addEventListener('pointerdown',e=>{e.stopPropagation();unlock();setMusic(!musOn);if(musOn&&!MUS.cur)music(st=='fall'?(p.chute?'canopy':'fall'):'theme')});
 $('mus').classList.toggle('off',!musOn);
+$('ver').addEventListener('click',()=>{$('ver').textContent='Updating...';
+  try{if(/github\.io$/.test(location.hostname))location.replace(location.pathname+'?v='+Date.now()+location.hash);else location.reload()}catch(e){location.reload()}});
+$('howbtn').addEventListener('click',()=>{const h=$('how').classList.toggle('hide');$('howbtn').setAttribute('aria-expanded',!h);$('howbtn').textContent=h?'How to play':'Hide how to play'});
 $('go').addEventListener('click',()=>{unlock();startPlane()});
 $('again').addEventListener('click',()=>{unlock();startPlane()});
 
