@@ -47,6 +47,8 @@ ol li{margin:6px 0}
 .ghost{font:18px 'Lilita One',system-ui,sans-serif;color:#fff;background:rgba(255,255,255,.15);border:2px solid #fff;border-radius:14px;padding:10px 20px;min-height:48px;width:100%;cursor:pointer;touch-action:manipulation}
 .how{text-align:left;padding:14px 16px;max-height:45vh;overflow-y:auto}
 .how ol{margin:0;padding-left:20px;font-size:15px}
+.alt{margin-top:10px;font:18px 'Lilita One',system-ui,sans-serif;color:#ff5a1f;background:#fff;border:2px solid #ff5a1f;border-radius:14px;padding:10px 20px;min-height:48px;width:100%;cursor:pointer;touch-action:manipulation}
+.alt:active{transform:translateY(2px)}
 .tip{font-size:15px;color:#4a5a7a;margin:4px 0 16px!important}
 .hide{display:none!important}
 </style>
@@ -62,7 +64,7 @@ ol li{margin:6px 0}
   <div class="tscreen">
     <h1 class="logo">Parachute<br>Recruit</h1>
     <p class="tag">Your first jump. Good luck, recruit.</p>
-    <button id="ver" class="ver" title="Tap to load the latest version">v1.0001 &middot; tap to update</button>
+    <button id="ver" class="ver" title="Tap to load the latest version">v1.0002 &middot; tap to update</button>
     <button class="big" id="go">Board the plane</button>
     <button class="ghost" id="howbtn" aria-expanded="false">How to play</button>
     <div id="how" class="card how hide">
@@ -87,6 +89,7 @@ ol li{margin:6px 0}
     <div class="rows" id="erows"></div>
     <p class="tip" id="etip"></p>
     <button class="big" id="again">Jump again</button>
+    <button class="alt" id="tomenu">Main menu</button>
   </div>
 </div>
 
@@ -372,6 +375,9 @@ $('ver').addEventListener('click',()=>{$('ver').textContent='Updating...';
   try{if(/github\.io$/.test(location.hostname))location.replace(location.pathname+'?v='+Date.now()+location.hash);else location.reload()}catch(e){location.reload()}});
 $('howbtn').addEventListener('click',()=>{const h=$('how').classList.toggle('hide');$('howbtn').setAttribute('aria-expanded',!h);$('howbtn').textContent=h?'How to play':'Hide how to play'});
 $('go').addEventListener('click',()=>{unlock();startPlane()});
+$('tomenu').addEventListener('click',()=>{unlock();engineStop(0);reset();shots=[];poops=[];st='menu';camK=.4;hintT=0;$('hint').style.opacity=0;
+  $('end').classList.add('hide');$('hud').classList.add('hide');$('menu').classList.remove('hide');$('how').classList.add('hide');$('howbtn').textContent='How to play';
+  $('ver').textContent='v1.0002 \u00B7 tap to update';music('theme')});
 $('again').addEventListener('click',()=>{unlock();startPlane()});
 
 // ---------- update ----------
