@@ -16,6 +16,10 @@ Jump out of the plane, drag left and right to grab coins while you fall, and pic
 
 The game has its own theme and background music. Tap the music button to turn it off.
 
+## High scores
+
+Type your name on the title screen. Your top 10 scores are saved in your browser on that device and show on the title screen and after every run.
+
 ## Run it
 
 It's a single `index.html` file with no build step. Open it in a browser, or serve the folder with any static file server.

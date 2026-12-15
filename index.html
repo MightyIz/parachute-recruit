@@ -49,6 +49,21 @@ ol li{margin:6px 0}
 .how ol{margin:0;padding-left:20px;font-size:15px}
 .alt{margin-top:10px;font:18px 'Lilita One',system-ui,sans-serif;color:#ff5a1f;background:#fff;border:2px solid #ff5a1f;border-radius:14px;padding:10px 20px;min-height:48px;width:100%;cursor:pointer;touch-action:manipulation}
 .alt:active{transform:translateY(2px)}
+.namebox{display:flex;flex-direction:column;gap:4px;width:100%;font:800 14px Nunito,sans-serif;text-align:left;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.namebox input{box-sizing:border-box;-webkit-user-select:text;user-select:text;touch-action:manipulation;font:18px 'Lilita One',system-ui,sans-serif;padding:10px 14px;min-height:48px;border-radius:14px;border:3px solid #fff;background:rgba(255,255,255,.95);color:#1b2a4a;width:100%}
+.namebox input:focus-visible{outline:3px solid #18b3a6;outline-offset:2px}
+.namebox.bad input{border-color:#ff3b30;animation:shk .3s}
+@keyframes shk{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.twobtn{display:flex;gap:10px;width:100%}.twobtn .ghost{flex:1;font-size:16px;padding:10px 8px}
+.hsh{font:20px 'Lilita One',system-ui,sans-serif;color:#ff5a1f;margin:10px 0 4px;text-align:left}
+.hs{margin:0 0 8px;padding:0;list-style:none;counter-reset:hs;text-align:left;font-size:15px}
+.hs li{counter-increment:hs;display:flex;gap:8px;padding:5px 8px;border-radius:8px}
+.hs li:nth-child(odd){background:#f2f6fc}
+.hs li::before{content:counter(hs)'.';width:1.6em;font-weight:800;color:#8a97b0}
+.hs li span{flex:1;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hs li b{font-variant-numeric:tabular-nums}
+.hs li.me{background:#fff3c4;outline:2px solid #ffd23f}
+.hs .empty{color:#8a97b0}.hs .empty::before{content:''}
 .tip{font-size:15px;color:#4a5a7a;margin:4px 0 16px!important}
 .hide{display:none!important}
 </style>
@@ -64,9 +79,11 @@ ol li{margin:6px 0}
   <div class="tscreen">
     <h1 class="logo">Parachute<br>Recruit</h1>
     <p class="tag">Your first jump. Good luck, recruit.</p>
-    <button id="ver" class="ver" title="Tap to load the latest version">v1.0003 &middot; tap to update</button>
+    <button id="ver" class="ver" title="Tap to load the latest version">v1.0004 &middot; tap to update</button>
+    <label class="namebox" for="pname">Recruit name<input id="pname" maxlength="14" autocomplete="nickname" placeholder="Type your name" enterkeyhint="go"></label>
     <button class="big" id="go">Board the plane</button>
-    <button class="ghost" id="howbtn" aria-expanded="false">How to play</button>
+    <div class="twobtn"><button class="ghost" id="howbtn" aria-expanded="false">How to play</button><button class="ghost" id="hsbtn" aria-expanded="false">High scores</button></div>
+    <div id="hsbox" class="card how hide"><h3 class="hsh">High scores</h3><ol class="hs" id="hslist"></ol></div>
     <div id="how" class="card how hide">
     <ol>
       <li>Watch the jump meter and tap to jump when the plane is over the green zone. A perfect exit drops you into the middle of the action and earns a bonus.</li>
@@ -87,6 +104,7 @@ ol li{margin:6px 0}
     <p id="esub"></p>
     <p class="rank" id="erank"></p>
     <div class="rows" id="erows"></div>
+    <h3 class="hsh">High scores</h3><ol class="hs" id="ehs"></ol>
     <p class="tip" id="etip"></p>
     <button class="big" id="again">Jump again</button>
     <button class="alt" id="tomenu">Main menu</button>
@@ -107,6 +125,16 @@ addEventListener('resize',resize);resize();
 
 let best=0;try{best=+localStorage.getItem('pr-best')||0}catch(e){}
 const showBest=()=>{$('best').textContent=best?'Best '+best:''};showBest();
+let pname='';try{pname=localStorage.getItem('pr-name')||''}catch(e){}
+let scores=[];try{scores=JSON.parse(localStorage.getItem('pr-scores')||'[]');if(!Array.isArray(scores))scores=[]}catch(e){scores=[]}
+function saveScores(){try{localStorage.setItem('pr-scores',JSON.stringify(scores))}catch(e){}}
+function renderHS(el,hi){
+  el.textContent='';
+  if(!scores.length){const li=document.createElement('li');li.className='empty';li.textContent='No scores yet. Be the first!';el.appendChild(li);return}
+  scores.slice(0,10).forEach((r,i)=>{const li=document.createElement('li');if(i===hi)li.className='me';
+    const n=document.createElement('span');n.textContent=r.n;const v=document.createElement('b');v.textContent=r.s;li.append(n,v);el.appendChild(li)});
+}
+function addScore(n,sc){const e={n,s:sc,t:Date.now()};scores.push(e);scores.sort((a,b)=>b.s-a.s||a.t-b.t);scores=scores.slice(0,10);saveScores();return scores.indexOf(e)}
 
 // ---------- sound ----------
 let ac=null;
@@ -374,11 +402,18 @@ $('mus').addEventListener('pointerdown',e=>{e.stopPropagation();unlock();setMusi
 $('mus').classList.toggle('off',!musOn);
 $('ver').addEventListener('click',()=>{$('ver').textContent='Updating...';
   try{if(/github\.io$/.test(location.hostname))location.replace(location.pathname+'?v='+Date.now()+location.hash);else location.reload()}catch(e){location.reload()}});
-$('howbtn').addEventListener('click',()=>{const h=$('how').classList.toggle('hide');$('howbtn').setAttribute('aria-expanded',!h);$('howbtn').textContent=h?'How to play':'Hide how to play'});
-$('go').addEventListener('click',()=>{unlock();startPlane()});
+$('howbtn').addEventListener('click',()=>{const h=$('how').classList.toggle('hide');if(!h)$('hsbox').classList.add('hide');$('howbtn').setAttribute('aria-expanded',!h);$('howbtn').textContent=h?'How to play':'Hide how to play'});
+$('pname').value=pname;
+$('pname').addEventListener('keydown',e=>{e.stopPropagation();if(e.key=='Enter')$('go').click()});
+$('pname').addEventListener('keyup',e=>e.stopPropagation());
+$('pname').addEventListener('pointerdown',e=>e.stopPropagation());
+$('hsbtn').addEventListener('click',()=>{renderHS($('hslist'),-1);const h=$('hsbox').classList.toggle('hide');$('hsbtn').setAttribute('aria-expanded',!h);if(!h){$('how').classList.add('hide');$('howbtn').textContent='How to play'}});
+$('go').addEventListener('click',()=>{unlock();const n=$('pname').value.trim();
+  if(!n){$('pname').parentNode.classList.remove('bad');void $('pname').offsetWidth;$('pname').parentNode.classList.add('bad');$('pname').focus();return}
+  $('pname').parentNode.classList.remove('bad');pname=n;try{localStorage.setItem('pr-name',n)}catch(e){}$('pname').blur();startPlane()});
 $('tomenu').addEventListener('click',()=>{unlock();engineStop(0);reset();shots=[];poops=[];st='menu';camK=.4;hintT=0;$('hint').style.opacity=0;
-  $('end').classList.add('hide');$('hud').classList.add('hide');$('menu').classList.remove('hide');$('how').classList.add('hide');$('howbtn').textContent='How to play';
-  $('ver').textContent='v1.0003 \u00B7 tap to update';music('theme')});
+  $('end').classList.add('hide');$('hud').classList.add('hide');$('menu').classList.remove('hide');$('hsbox').classList.add('hide');$('hsbtn').textContent='High scores';$('how').classList.add('hide');$('howbtn').textContent='How to play';
+  $('ver').textContent='v1.0004 \u00B7 tap to update';music('theme')});
 $('again').addEventListener('click',()=>{unlock();startPlane()});
 
 // ---------- update ----------
@@ -530,8 +565,9 @@ function showEnd(){
   h+=row('Time to ground',r.time.toFixed(1)+' s'+(r.crash?'':' → +'+r.tb));
   if(!r.crash)h+=row(r.ll+(r.hard?' (hard)':''),'+'+r.lp);
   h+='<div class="tot"><span>Score</span><span>'+r.total+'</span></div>';
-  h+=row('Best',best);
+  h+=row('Recruit',pname.replace(/[<>&"']/g,''));
   $('erows').innerHTML=h;
+  const hi=r.total>0?addScore(pname||'Recruit',r.total):-1;renderHS($('ehs'),hi);
   $('erank').textContent='Rank: '+r.rank;
   $('etip').textContent=r.crash?(r.reason?'Tip: rooftops and power lines crowd the ground. Steer for the open field around the target.':'Tip: you need roughly 250 ft to slow down. Pull a touch earlier.'):
     r.pullAlt>900?'Tip: you opened high and the wind pushed you around. Wait longer for a bigger bonus.':
