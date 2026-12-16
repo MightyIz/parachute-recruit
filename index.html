@@ -80,7 +80,7 @@ ol li{margin:6px 0}
   <div class="tscreen">
     <h1 class="logo">Parachute<br>Recruit</h1>
     <p class="tag">Your first jump. Good luck, recruit.</p>
-    <button id="ver" class="ver" title="Tap to load the latest version">v1.0005 &middot; tap to update</button>
+    <button id="ver" class="ver" title="Tap to load the latest version">v1.0006 &middot; tap to update</button>
     <label class="namebox" for="pname">Recruit name<input id="pname" maxlength="14" autocomplete="nickname" placeholder="Type your name" enterkeyhint="go"></label>
     <button class="big" id="go">Board the plane</button>
     <div class="twobtn"><button class="ghost" id="howbtn" aria-expanded="false">How to play</button><button class="ghost" id="hsbtn" aria-expanded="false">High scores</button></div>
@@ -306,9 +306,9 @@ const BLIMPS=["MOSTLY HELIUM","EAT MORE CLOUDS","SKY SNACKS","NOT A BALLOON"];
 function say(txt,d=2.6){if(!p)return;p.say=txt;p.sayT=d}
 function setHint(txt,dur=2.6){$('hint').textContent=txt;$('hint').style.opacity=1;hintT=dur}
 
-function startPlane(){reset();shots=[];poops=[];poopT=2;camK=.4;music('theme');engineStart();$('time').textContent='0.0s';st='plane';$('menu').classList.add('hide');$('end').classList.add('hide');$('hud').classList.remove('hide');updCoins();setHint('Tap to jump when the marker is in the green!\n'+pick(Q.plane),99)}
+function startPlane(){reset();shots=[];poops=[];poopT=2;camK=.4;music('theme');engineStart();$('time').textContent='0.0s';st='plane';$('menu').classList.add('hide');$('end').classList.add('hide');$('hud').classList.remove('hide');updCoins();setHint('Tap to jump when the marker is in the green!\n'+pick(Q.plane),99);$('hint').style.top='44%'}
 function jump(){
-  st='fall';sfx.jump();engineStop(3.5);music('fall');
+  $('hint').style.top='';st='fall';sfx.jump();engineStop(3.5);music('fall');
   p.x=clamp(plane.x-10,10,WORLD-10);p.tx=p.x;p.alt=plane.alt-8;p.vy=8;p.vx=0;
   {const d=Math.abs(plane.x-10-WORLD/2);p.exitB=d<55?150:d<110?60:0;
    updCoins();if(p.exitB)addFx({x:p.x,alt:p.alt+20,txt:(p.exitB>100?'PERFECT EXIT! +':'Good exit +')+p.exitB,vy:15,life:1.8,max:1.8,col:p.exitB>100?'#7dffb3':'#ffd23f'})}
@@ -414,7 +414,7 @@ $('go').addEventListener('click',()=>{unlock();const n=$('pname').value.trim();
   $('pname').parentNode.classList.remove('bad');pname=n;try{localStorage.setItem('pr-name',n)}catch(e){}$('pname').blur();startPlane()});
 $('tomenu').addEventListener('click',()=>{unlock();engineStop(0);reset();shots=[];poops=[];st='menu';camK=.4;hintT=0;$('hint').style.opacity=0;
   $('end').classList.add('hide');$('hud').classList.add('hide');$('menu').classList.remove('hide');$('hsbox').classList.add('hide');$('hsbtn').textContent='High scores';$('how').classList.add('hide');$('howbtn').textContent='How to play';
-  $('ver').textContent='v1.0005 \u00B7 tap to update';music('theme')});
+  $('ver').textContent='v1.0006 \u00B7 tap to update';music('theme')});
 $('again').addEventListener('click',()=>{unlock();startPlane()});
 
 // ---------- update ----------
@@ -466,7 +466,7 @@ function update(dt){
     if(!plane)reset();
     plane.x+=(st=='plane'?85:55)*dt;if(plane.x>WORLD+70)plane.x=-70;
     cam.x=vw>WORLD?(WORLD-vw)/2:clamp(plane.x-vw/2,0,WORLD-vw);
-    cam.top=plane.alt+vh*.42;
+    cam.top=plane.alt+vh*(st=='plane'?.24:.42);
     return;
   }
   plane.x+=55*dt;
